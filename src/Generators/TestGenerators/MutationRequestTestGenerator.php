@@ -235,6 +235,8 @@ class MutationRequestTestGenerator
     {
         $schema = $this->specification->components->schemas[$endpoint->requestBodySchema ?? ''] ?? null;
 
-        return $schema?->properties['data']?->properties['type']?->enum[0] ?? $this->getResourceTypeFromEndpoint($endpoint);
+        $type = $schema?->properties['data']?->properties['type'] ?? null;
+
+        return $type->const ?? $type->enum[0] ?? $this->getResourceTypeFromEndpoint($endpoint);
     }
 }
