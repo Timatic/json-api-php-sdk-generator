@@ -94,9 +94,9 @@ class JsonApiDtoGenerator extends DtoGenerator
 
     protected function addResourceTypeAttribute(ClassType $classType, PhpNamespace $namespace, Schema $schema): void
     {
-        $type = $schema->properties['type']->enum[0] ?? null;
+        $type = $this->resourceTypeOf($schema);
 
-        if (! is_string($type)) {
+        if ($type === null) {
             return;
         }
 
@@ -208,6 +208,36 @@ class JsonApiDtoGenerator extends DtoGenerator
             }
         }
 
-        return NameHelper::dtoClassName(Str::singular($relationName));
+        $identifier = $dataSpec->items ?? $dataSpec;
+
+        if ($identifier instanceof Reference) {
+            $identifier = $identifier->resolve();
+        }
+
+        return $this->schemaNameOfResourceType($this->resourceTypeOf($identifier))
+            ?? NameHelper::dtoClassName(Str::singular($relationName));
+    }
+
+    protected function resourceTypeOf(Schema $schema): ?string
+    {
+        $type = $schema->properties['type'] ?? null;
+        $resourceType = $type->const ?? $type->enum[0] ?? null;
+
+        return is_string($resourceType) ? $resourceType : null;
+    }
+
+    protected function schemaNameOfResourceType(?string $resourceType): ?string
+    {
+        if ($resourceType === null) {
+            return null;
+        }
+
+        foreach ($this->specification->components->schemas as $name => $schema) {
+            if ($schema instanceof Schema && $this->resourceTypeOf($schema) === $resourceType) {
+                return $name;
+            }
+        }
+
+        return null;
     }
 }
